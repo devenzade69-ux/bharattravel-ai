@@ -2,8 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { GeneratedTrip } from '../types/trip';
-import { getUserSavedTrips, deleteTripFromFirestore } from '../services/tripService';
+import { getUserSavedTrips, deleteTripFromFirestore, updateTripInFirestore } from '../services/tripService';
 import { TripDetailsModal } from '../components/planner/TripDetailsModal';
+import { EditTripModal } from '../components/planner/EditTripModal';
 import { ConfirmDeleteDialog } from '../components/planner/ConfirmDeleteDialog';
 import { SearchBar } from '../components/SearchBar';
 import { SortDropdown, SortOption } from '../components/SortDropdown';
@@ -24,6 +25,7 @@ export const SavedTripsPage: React.FC = () => {
 
   // Modal & Dialog states
   const [selectedTrip, setSelectedTrip] = useState<GeneratedTrip | null>(null);
+  const [tripToEdit, setTripToEdit] = useState<GeneratedTrip | null>(null);
   const [tripToDelete, setTripToDelete] = useState<GeneratedTrip | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
@@ -47,11 +49,18 @@ export const SavedTripsPage: React.FC = () => {
     fetchTrips();
   }, [user]);
 
+  const handleEditSave = async (tripId: string, updates: Partial<GeneratedTrip>) => {
+    if (!user) return;
+    await updateTripInFirestore(tripId, user.uid, updates);
+    showToast('Trip updated successfully!', 'success');
+    await fetchTrips();
+  };
+
   const handleDeleteConfirm = async () => {
-    if (!tripToDelete || !tripToDelete.id) return;
+    if (!tripToDelete || !tripToDelete.id || !user) return;
     setIsDeleting(true);
     try {
-      await deleteTripFromFirestore(tripToDelete.id);
+      await deleteTripFromFirestore(tripToDelete.id, user.uid);
       showToast(`Trip to ${tripToDelete.destination} deleted successfully!`, 'info');
       setTripToDelete(null);
       await fetchTrips(); // Refresh list automatically
@@ -239,12 +248,22 @@ export const SavedTripsPage: React.FC = () => {
                 </div>
 
                 {/* Card Action Buttons */}
-                <div className="flex items-center gap-3 pt-2">
+                <div className="flex items-center gap-2 pt-2">
                   <button
                     onClick={() => setSelectedTrip(tripItem)}
                     className="flex-grow bg-primary text-white py-3 rounded-xl font-label-lg font-bold hover:bg-primary-container transition-colors active:opacity-90 cursor-pointer text-center"
                   >
                     View
+                  </button>
+                  <button
+                    onClick={() => setTripToEdit(tripItem)}
+                    className="p-3 rounded-xl border border-outline-variant text-primary hover:bg-secondary-container/50 transition-colors active:opacity-90 cursor-pointer shrink-0"
+                    title="Edit Trip"
+                    aria-label={`Edit trip to ${tripItem.destination}`}
+                  >
+                    <span className="material-symbols-outlined text-xl" data-icon="edit">
+                      edit
+                    </span>
                   </button>
                   <button
                     onClick={() => setTripToDelete(tripItem)}
@@ -285,6 +304,13 @@ export const SavedTripsPage: React.FC = () => {
       <TripDetailsModal
         trip={selectedTrip}
         onClose={() => setSelectedTrip(null)}
+      />
+
+      {/* Edit Trip Modal */}
+      <EditTripModal
+        trip={tripToEdit}
+        onClose={() => setTripToEdit(null)}
+        onSave={handleEditSave}
       />
 
       {/* Delete Confirmation Dialog */}

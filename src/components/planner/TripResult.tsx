@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { GeneratedTrip } from '../../types/trip';
 import { WeatherData } from '../../types';
 import { TripCard } from './TripCard';
 import { WeatherCard } from './WeatherCard';
+import { DestinationMap } from './DestinationMap';
 import { PdfButton } from '../PdfButton';
 
 interface TripResultProps {
   trip: GeneratedTrip;
   weather?: WeatherData | null;
   weatherLoading?: boolean;
-  onSave?: (trip: GeneratedTrip) => Promise<void>;
+  onSave?: (trip: GeneratedTrip) => Promise<boolean | void>;
   isSaving?: boolean;
 }
 
@@ -22,20 +23,41 @@ export const TripResult: React.FC<TripResultProps> = ({
 }) => {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const saveTimerRef = useRef<number | null>(null);
+  const shareTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setSaveSuccess(false);
+  }, [trip]);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+    };
+  }, []);
 
   const handleSave = async () => {
     if (onSave) {
-      await onSave(trip);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 4000);
+      const result = await onSave(trip);
+      if (result !== false) {
+        setSaveSuccess(true);
+        if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = window.setTimeout(() => setSaveSuccess(false), 4000);
+      }
     }
   };
 
-  const handleShare = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 3000);
+  const handleShare = async () => {
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(window.location.href);
+        setCopiedShare(true);
+        if (shareTimerRef.current) window.clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = window.setTimeout(() => setCopiedShare(false), 3000);
+      }
+    } catch {
+      // Ignore clipboard permission errors silently
     }
   };
 
@@ -68,12 +90,22 @@ export const TripResult: React.FC<TripResultProps> = ({
             <span className="px-3 py-1 bg-surface-container text-on-surface-variant rounded-full text-xs font-semibold">
               👥 {trip.travelType}
             </span>
+            {trip.foodPreference && trip.foodPreference !== 'Any' && (
+              <span className="px-3 py-1 bg-secondary-container text-primary rounded-full text-xs font-semibold">
+                🍽️ {trip.foodPreference}
+              </span>
+            )}
             {trip.bestTimeToVisit && (
               <span className="px-3 py-1 bg-tertiary-fixed text-on-tertiary-fixed rounded-full text-xs font-semibold">
                 ☀️ Best Season: {trip.bestTimeToVisit}
               </span>
             )}
           </div>
+          {trip.notes && (
+            <div className="mt-4 p-3 bg-surface-container-low border border-outline-variant/30 rounded-xl text-body-sm text-on-surface-variant">
+              <strong>Personal Notes:</strong> {trip.notes}
+            </div>
+          )}
         </div>
 
         {/* Action Buttons: Download PDF, Share, Save */}
@@ -131,7 +163,7 @@ export const TripResult: React.FC<TripResultProps> = ({
         </div>
       </div>
 
-      {/* Weather Card Component (Above Itinerary as required) */}
+      {/* Weather Card Component */}
       <WeatherCard
         destination={trip.destination}
         weather={activeWeather}
@@ -177,6 +209,9 @@ export const TripResult: React.FC<TripResultProps> = ({
           </p>
         </div>
       </div>
+
+      {/* Interactive Leaflet / OpenStreetMap & Nearby Attractions */}
+      <DestinationMap destination={trip.destination} itinerary={trip.itinerary} />
 
       {/* Day-Wise Itinerary Cards */}
       <div className="space-y-6">

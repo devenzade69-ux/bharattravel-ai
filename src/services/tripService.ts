@@ -2,6 +2,8 @@ import {
   collection, 
   addDoc, 
   getDocs, 
+  getDoc,
+  updateDoc,
   deleteDoc, 
   doc, 
   query, 
@@ -31,17 +33,42 @@ export const saveTripToFirestore = async (
     budget: trip.budget,
     travelType: trip.travelType,
     interests: trip.interests || [],
+    foodPreference: trip.foodPreference || 'Any',
     itinerary: trip.itinerary,
     weather: trip.weather || null,
     bestTimeToVisit: trip.bestTimeToVisit || 'October to March',
     overallEstimatedBudget: trip.overallEstimatedBudget || '',
     travelTips: trip.travelTips || [],
     recommendedHotels: trip.recommendedHotels || [],
+    notes: trip.notes || '',
     createdAt: trip.createdAt || new Date().toISOString()
   };
 
   const docRef = await addDoc(collection(db, TRIPS_COLLECTION), tripData);
   return docRef.id;
+};
+
+const mapDocToTrip = (docSnap: any): GeneratedTrip => {
+  const data = docSnap.data();
+  return {
+    id: docSnap.id,
+    userId: data.userId,
+    destination: data.destination,
+    days: data.days,
+    budget: data.budget,
+    travelType: data.travelType,
+    interests: data.interests || [],
+    foodPreference: data.foodPreference || 'Any',
+    itinerary: data.itinerary || [],
+    weather: data.weather || null,
+    bestTimeToVisit: data.bestTimeToVisit || '',
+    overallEstimatedBudget: data.overallEstimatedBudget || '',
+    travelTips: data.travelTips || [],
+    recommendedHotels: data.recommendedHotels || [],
+    notes: data.notes || '',
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt
+  };
 };
 
 /**
@@ -59,31 +86,13 @@ export const getUserSavedTrips = async (userId: string): Promise<GeneratedTrip[]
 
     const querySnapshot = await getDocs(q);
     const trips: GeneratedTrip[] = [];
-
     querySnapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      trips.push({
-        id: docSnap.id,
-        userId: data.userId,
-        destination: data.destination,
-        days: data.days,
-        budget: data.budget,
-        travelType: data.travelType,
-        interests: data.interests || [],
-        itinerary: data.itinerary || [],
-        weather: data.weather || null,
-        bestTimeToVisit: data.bestTimeToVisit || '',
-        overallEstimatedBudget: data.overallEstimatedBudget || '',
-        travelTips: data.travelTips || [],
-        recommendedHotels: data.recommendedHotels || [],
-        createdAt: data.createdAt
-      });
+      trips.push(mapDocToTrip(docSnap));
     });
 
     return trips;
   } catch (error) {
-    console.error('Error fetching user saved trips:', error);
-    // Fallback without ordering if Firestore composite index is missing
+    console.warn('Firestore ordered query fell back to client sort:', error);
     const fallbackQuery = query(
       collection(db, TRIPS_COLLECTION),
       where('userId', '==', userId)
@@ -91,23 +100,7 @@ export const getUserSavedTrips = async (userId: string): Promise<GeneratedTrip[]
     const snapshot = await getDocs(fallbackQuery);
     const trips: GeneratedTrip[] = [];
     snapshot.forEach((docSnap) => {
-      const data = docSnap.data();
-      trips.push({
-        id: docSnap.id,
-        userId: data.userId,
-        destination: data.destination,
-        days: data.days,
-        budget: data.budget,
-        travelType: data.travelType,
-        interests: data.interests || [],
-        itinerary: data.itinerary || [],
-        weather: data.weather || null,
-        bestTimeToVisit: data.bestTimeToVisit || '',
-        overallEstimatedBudget: data.overallEstimatedBudget || '',
-        travelTips: data.travelTips || [],
-        recommendedHotels: data.recommendedHotels || [],
-        createdAt: data.createdAt
-      });
+      trips.push(mapDocToTrip(docSnap));
     });
 
     return trips.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -115,10 +108,49 @@ export const getUserSavedTrips = async (userId: string): Promise<GeneratedTrip[]
 };
 
 /**
- * Delete a saved trip from Cloud Firestore
+ * Update a saved trip in Cloud Firestore (verifying user ownership)
  */
-export const deleteTripFromFirestore = async (tripId: string): Promise<void> => {
+export const updateTripInFirestore = async (
+  tripId: string,
+  userId: string,
+  updates: Partial<GeneratedTrip>
+): Promise<void> => {
+  if (!tripId || !userId) {
+    throw new Error('Missing trip ID or user authentication.');
+  }
+
+  const docRef = doc(db, TRIPS_COLLECTION, tripId);
+  const docSnap = await getDoc(docRef);
+  if (!docSnap.exists()) {
+    throw new Error('Trip not found.');
+  }
+  if (docSnap.data().userId !== userId) {
+    throw new Error('Permission denied: You can only edit your own trips.');
+  }
+
+  const safeUpdates: Record<string, any> = {
+    updatedAt: new Date().toISOString()
+  };
+  if (typeof updates.destination === 'string') safeUpdates.destination = updates.destination;
+  if (updates.budget) safeUpdates.budget = updates.budget;
+  if (updates.travelType) safeUpdates.travelType = updates.travelType;
+  if (typeof updates.notes === 'string') safeUpdates.notes = updates.notes;
+  if (Array.isArray(updates.itinerary)) safeUpdates.itinerary = updates.itinerary;
+
+  await updateDoc(docRef, safeUpdates);
+};
+
+/**
+ * Delete a saved trip from Cloud Firestore (verifying user ownership)
+ */
+export const deleteTripFromFirestore = async (tripId: string, userId?: string): Promise<void> => {
   if (!tripId) return;
   const docRef = doc(db, TRIPS_COLLECTION, tripId);
+  if (userId) {
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists() && docSnap.data().userId !== userId) {
+      throw new Error('Permission denied: You can only delete your own trips.');
+    }
+  }
   await deleteDoc(docRef);
 };

@@ -10,23 +10,6 @@ export interface WeatherData {
   error?: string;
 }
 
-export interface OpenWeatherRawResponse {
-  name: string;
-  main: {
-    temp: number;
-    feels_like: number;
-    humidity: number;
-  };
-  weather: Array<{
-    main: string;
-    description: string;
-    icon: string;
-  }>;
-  wind: {
-    speed: number;
-  };
-}
-
 /**
  * Extracts primary city name from location strings (e.g. "Udaipur, Rajasthan, India" -> "Udaipur")
  */
@@ -37,45 +20,26 @@ export const extractCityName = (cityInput: string): string => {
 };
 
 /**
- * Call OpenWeather API to get live weather for a city
+ * Fetch live destination weather via the secure server-side /api/weather endpoint.
+ * Keeps OpenWeather API credentials off the client bundle.
  */
 export const getWeather = async (city: string): Promise<WeatherData> => {
-  const API_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY;
   const cleanCity = extractCityName(city);
 
-  if (!API_KEY || API_KEY === 'your_openweather_api_key_here' || API_KEY === 'YOUR_OPENWEATHER_API_KEY_HERE') {
-    console.warn('OpenWeather API Key is not configured or uses placeholder. Providing destination fallback data.');
-    return getFallbackWeatherData(cleanCity, 'OpenWeather API Key is unconfigured. Showing estimated weather.');
-  }
-
   try {
-    const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cleanCity)}&appid=${API_KEY}&units=metric`;
-    const response = await fetch(url);
-
+    const response = await fetch(`/api/weather?city=${encodeURIComponent(cleanCity)}`);
     if (!response.ok) {
-      if (response.status === 401) {
-        return getFallbackWeatherData(cleanCity, 'Invalid OpenWeather API Key. Please verify your environment key.');
-      } else if (response.status === 404) {
-        // Try fallback search with first word of city name
-        const firstWord = cleanCity.split(' ')[0];
-        const retryUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(firstWord)}&appid=${API_KEY}&units=metric`;
-        const retryRes = await fetch(retryUrl);
-        if (retryRes.ok) {
-          const rawData: OpenWeatherRawResponse = await retryRes.json();
-          return parseOpenWeatherData(rawData);
-        }
-        return getFallbackWeatherData(cleanCity, `City "${cleanCity}" not found on OpenWeather.`);
-      } else if (response.status === 429) {
-        return getFallbackWeatherData(cleanCity, 'OpenWeather API rate limit exceeded. Please try again later.');
-      } else {
-        return getFallbackWeatherData(cleanCity, `Weather service error (${response.status}).`);
-      }
+      return getFallbackWeatherData(cleanCity, `Weather service unavailable (${response.status}).`);
     }
 
-    const rawData: OpenWeatherRawResponse = await response.json();
-    return parseOpenWeatherData(rawData);
+    const data = await response.json();
+    if (data.fallback || !data.cityName) {
+      return getFallbackWeatherData(cleanCity, data.reason || 'Showing estimated climate profile.');
+    }
+
+    return data as WeatherData;
   } catch (err: any) {
-    console.error('Error fetching OpenWeather data:', err);
+    console.error('Error fetching weather via /api/weather:', err);
     return getFallbackWeatherData(cleanCity, 'Network error while fetching weather data.');
   }
 };
@@ -85,26 +49,6 @@ export const getWeather = async (city: string): Promise<WeatherData> => {
  */
 export const fetchDestinationWeather = getWeather;
 
-/**
- * Helper to parse raw OpenWeather API JSON into clean WeatherData interface
- */
-const parseOpenWeatherData = (data: OpenWeatherRawResponse): WeatherData => {
-  const iconCode = data.weather[0]?.icon || '01d';
-  return {
-    cityName: data.name,
-    temperature: Math.round(data.main.temp),
-    feelsLike: Math.round(data.main.feels_like),
-    weatherCondition: data.weather[0]?.main || 'Clear',
-    weatherDescription: data.weather[0]?.description || 'Clear sky',
-    humidity: data.main.humidity,
-    windSpeed: Math.round(data.wind.speed * 3.6), // convert m/s to km/h
-    weatherIcon: `https://openweathermap.org/img/wn/${iconCode}@2x.png`
-  };
-};
-
-/**
- * Smart climate profile fallbacks for Indian destinations if API is unreachable or key missing
- */
 const getFallbackWeatherData = (city: string, errorMessage?: string): WeatherData => {
   const lower = city.toLowerCase();
 

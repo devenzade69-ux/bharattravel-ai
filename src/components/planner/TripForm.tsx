@@ -1,18 +1,11 @@
 import React, { useState } from 'react';
-import { BudgetLevel, InterestType, TravelType, TripFormInputs } from '../../types/trip';
+import { BudgetLevel, FoodPreference, InterestType, TravelType, TripFormInputs } from '../../types/trip';
 
 interface TripFormProps {
   onGenerate: (inputs: TripFormInputs) => void;
   loading: boolean;
 }
 
-const BUDGET_OPTIONS: { label: string; value: BudgetLevel; description: string }[] = [
-  { label: 'Low (Budget)', value: 'Low', description: 'Hostels, local transport, street food' },
-  { label: 'Medium (Standard)', value: 'Medium', description: '3-star hotels, cabs, popular restaurants' },
-  { label: 'High (Luxury)', value: 'Luxury' as any, description: '5-star resorts, private travel, fine dining' },
-];
-
-// Map 'Luxury' to 'High' if needed
 const B_LEVELS: BudgetLevel[] = ['Low', 'Medium', 'High'];
 
 const TRAVEL_TYPES: { label: string; value: TravelType; icon: string }[] = [
@@ -32,12 +25,21 @@ const INTEREST_LIST: InterestType[] = [
   'Spiritual',
 ];
 
+const FOOD_PREFERENCES: FoodPreference[] = [
+  'Any',
+  'Vegetarian',
+  'Non-Vegetarian',
+  'Vegan',
+  'Jain',
+];
+
 export const TripForm: React.FC<TripFormProps> = ({ onGenerate, loading }) => {
   const [destination, setDestination] = useState('Udaipur, Rajasthan');
-  const [days, setDays] = useState<number>(3);
+  const [daysInput, setDaysInput] = useState<string>('3');
   const [budget, setBudget] = useState<BudgetLevel>('Medium');
   const [travelType, setTravelType] = useState<TravelType>('Solo');
   const [interests, setInterests] = useState<InterestType[]>(['History', 'Food']);
+  const [foodPreference, setFoodPreference] = useState<FoodPreference>('Any');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const toggleInterest = (interest: InterestType) => {
@@ -57,7 +59,8 @@ export const TripForm: React.FC<TripFormProps> = ({ onGenerate, loading }) => {
       return;
     }
 
-    if (!days || days < 1 || days > 30) {
+    const parsedDays = parseInt(daysInput, 10);
+    if (isNaN(parsedDays) || parsedDays < 1 || parsedDays > 30) {
       setValidationError('Number of days must be between 1 and 30.');
       return;
     }
@@ -74,10 +77,11 @@ export const TripForm: React.FC<TripFormProps> = ({ onGenerate, loading }) => {
 
     onGenerate({
       destination: destination.trim(),
-      days: Number(days),
+      days: parsedDays,
       budget,
       travelType,
       interests,
+      foodPreference,
     });
   };
 
@@ -104,7 +108,7 @@ export const TripForm: React.FC<TripFormProps> = ({ onGenerate, loading }) => {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Destination Field */}
         <div className="space-y-2">
-          <label className="block font-label-lg text-label-lg text-on-surface-variant font-semibold">
+          <label htmlFor="trip-destination" className="block font-label-lg text-label-lg text-on-surface-variant font-semibold">
             Destination in India *
           </label>
           <div className="relative group">
@@ -112,6 +116,7 @@ export const TripForm: React.FC<TripFormProps> = ({ onGenerate, loading }) => {
               location_on
             </span>
             <input
+              id="trip-destination"
               type="text"
               required
               value={destination}
@@ -124,7 +129,7 @@ export const TripForm: React.FC<TripFormProps> = ({ onGenerate, loading }) => {
 
         {/* Duration (Days) */}
         <div className="space-y-2">
-          <label className="block font-label-lg text-label-lg text-on-surface-variant font-semibold">
+          <label htmlFor="trip-days" className="block font-label-lg text-label-lg text-on-surface-variant font-semibold">
             Duration (1 - 30 Days) *
           </label>
           <div className="relative group">
@@ -132,12 +137,19 @@ export const TripForm: React.FC<TripFormProps> = ({ onGenerate, loading }) => {
               calendar_today
             </span>
             <input
+              id="trip-days"
               type="number"
               min={1}
               max={30}
               required
-              value={days}
-              onChange={(e) => setDays(Math.max(1, Math.min(30, parseInt(e.target.value) || 1)))}
+              value={daysInput}
+              onChange={(e) => setDaysInput(e.target.value)}
+              onBlur={() => {
+                const parsed = parseInt(daysInput, 10);
+                if (isNaN(parsed) || parsed < 1) setDaysInput('1');
+                else if (parsed > 30) setDaysInput('30');
+                else setDaysInput(String(parsed));
+              }}
               className="w-full pl-10 pr-4 py-3 rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all font-body-md text-body-md bg-transparent"
             />
           </div>
@@ -213,6 +225,32 @@ export const TripForm: React.FC<TripFormProps> = ({ onGenerate, loading }) => {
                 >
                   {selected ? '✓ ' : '+ '}
                   {interest}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Food Preferences */}
+        <div className="space-y-2">
+          <label className="block font-label-lg text-label-lg text-on-surface-variant font-semibold">
+            Food Preference
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {FOOD_PREFERENCES.map((pref) => {
+              const selected = foodPreference === pref;
+              return (
+                <button
+                  key={pref}
+                  type="button"
+                  onClick={() => setFoodPreference(pref)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    selected
+                      ? 'bg-secondary-container text-primary border-primary font-bold shadow-sm'
+                      : 'bg-surface-container text-on-surface-variant border-outline-variant hover:border-primary'
+                  }`}
+                >
+                  {pref}
                 </button>
               );
             })}

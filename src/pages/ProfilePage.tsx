@@ -58,7 +58,7 @@ export const ProfilePage: React.FC = () => {
 
   // Compute Favorite Destination dynamically
   const favoriteDestination = React.useMemo(() => {
-    if (savedTrips.length === 0) return 'Rajasthan / Goa';
+    if (savedTrips.length === 0) return 'No trips yet';
     const counts: Record<string, number> = {};
     savedTrips.forEach((t) => {
       counts[t.destination] = (counts[t.destination] || 0) + 1;
@@ -91,7 +91,7 @@ export const ProfilePage: React.FC = () => {
         year: 'numeric'
       });
     }
-    return 'July 2024';
+    return 'Recently';
   }, [userProfile, user]);
 
   return (

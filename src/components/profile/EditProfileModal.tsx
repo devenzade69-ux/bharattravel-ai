@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { updateUserProfileData, getAuthErrorMessage } from '../../services/auth';
 
@@ -27,6 +27,24 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [baseCity, setBaseCity] = useState(userProfile?.baseCity || 'New Delhi, IN');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && user) {
+      setName(userProfile?.name || user.displayName || '');
+      setPhotoURL(userProfile?.photoURL || user.photoURL || '');
+      setBaseCity(userProfile?.baseCity || 'New Delhi, IN');
+      setError(null);
+    }
+  }, [isOpen, user, userProfile]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !loading) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, loading, onClose]);
 
   if (!isOpen || !user) return null;
 

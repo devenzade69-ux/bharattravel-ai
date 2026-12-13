@@ -207,7 +207,7 @@ export const RegisterPage: React.FC = () => {
           <div className="mt-8 pt-6 border-t border-outline-variant/30 text-center">
             <p className="font-body-sm text-body-sm text-on-surface-variant">
               Already have an account?{' '}
-              <Link to="/register" className="text-primary font-bold hover:underline transition-all">
+              <Link to="/login" className="text-primary font-bold hover:underline transition-all">
                 Login
               </Link>
             </p>

@@ -6,7 +6,7 @@ import {
   updateProfile,
   User as FirebaseUser
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase/config';
 
 export interface UserProfileData {
@@ -122,14 +122,20 @@ export const updateUserProfileData = async (
   if (user) {
     await updateProfile(user, {
       displayName: data.name,
-      photoURL: data.photoURL || user.photoURL
+      photoURL: data.photoURL !== undefined ? data.photoURL : user.photoURL
     });
   }
 
   const docRef = doc(db, 'users', uid);
-  await updateDoc(docRef, {
-    name: data.name,
-    photoURL: data.photoURL || '',
-    baseCity: data.baseCity || 'New Delhi, IN'
-  });
+  await setDoc(
+    docRef,
+    {
+      uid,
+      name: data.name,
+      email: user?.email || '',
+      photoURL: data.photoURL || '',
+      baseCity: data.baseCity || 'New Delhi, IN'
+    },
+    { merge: true }
+  );
 };

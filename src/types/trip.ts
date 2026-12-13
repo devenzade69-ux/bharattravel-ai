@@ -2,6 +2,7 @@ import { WeatherData } from './index';
 
 export type BudgetLevel = 'Low' | 'Medium' | 'High';
 export type TravelType = 'Solo' | 'Family' | 'Friends' | 'Couple';
+export type FoodPreference = 'Any' | 'Vegetarian' | 'Non-Vegetarian' | 'Vegan' | 'Jain';
 export type InterestType = 
   | 'Adventure' 
   | 'Nature' 
@@ -17,6 +18,7 @@ export interface TripFormInputs {
   budget: BudgetLevel;
   travelType: TravelType;
   interests: InterestType[];
+  foodPreference?: FoodPreference;
 }
 
 export interface DaySlot {
@@ -51,11 +53,14 @@ export interface GeneratedTrip {
   budget: BudgetLevel;
   travelType: TravelType;
   interests: InterestType[];
+  foodPreference?: FoodPreference;
   bestTimeToVisit: string;
   overallEstimatedBudget: string;
   travelTips: string[];
   itinerary: ItineraryDay[];
   recommendedHotels?: HotelRecommendation[];
   weather?: WeatherData;
+  notes?: string;
   createdAt?: string;
+  updatedAt?: string;
 }

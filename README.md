@@ -10,7 +10,7 @@
 
 **AI Trip Planner India (BharatTravel AI)** is a full-stack, AI-powered travel application designed specifically for travelers exploring India. It replicates the Google Stitch UI design system to deliver an intuitive, aesthetic, and responsive user experience across desktop, tablet, and mobile devices.
 
-The application leverages **Groq AI SDK** (`llama-3.3-70b-versatile` with fallback to `openai/gpt-oss-20b`) to generate hyper-personalized, minute-by-minute day-wise itineraries tailored to the user's destination, budget tier, travel style, and interests. It integrates the **OpenWeather API** to fetch real-time climate metrics for destinations, stores saved trips in **Firebase Cloud Firestore**, manages user authentication via **Firebase Auth**, and allows exporting itineraries as clean **PDF documents**.
+The application leverages the **Groq Chat Completions API** (`openai/gpt-oss-20b` via a secure server-side Vercel Function) to generate hyper-personalized, minute-by-minute day-wise itineraries tailored to the user's destination, budget tier, travel style, interests, and food preferences. It integrates the **OpenWeather API** (via server-side proxy) and **Leaflet + OpenStreetMap** for live climate metrics and interactive destination maps, stores saved trips in **Firebase Cloud Firestore**, manages user authentication via **Firebase Auth**, and allows exporting itineraries as clean **PDF documents**.
 
 ---
 
@@ -30,7 +30,7 @@ The application leverages **Groq AI SDK** (`llama-3.3-70b-versatile` with fallba
 
 ### 3. AI-Powered Trip Generator (Groq AI API)
 - Input Parameters: Destination in India, Duration (1–30 Days), Budget Tier (Low, Medium, High), Travel Type (Solo, Family, Friends, Couple), and Multi-select Interests (Adventure, Nature, Food, History, Shopping, Beaches, Spiritual).
-- Powered by Groq AI SDK (`llama-3.3-70b-versatile` with automatic fallback to `openai/gpt-oss-20b`).
+- Powered by Groq AI (`openai/gpt-oss-20b` via `/api/generate-trip` serverless endpoint).
 - Generates structured JSON output with:
   - Day-wise Morning, Afternoon, and Evening activities
   - Places to visit tags & recommended food items
@@ -77,9 +77,10 @@ The application leverages **Groq AI SDK** (`llama-3.3-70b-versatile` with fallba
 | **Icons & Fonts** | Google Material Symbols Outlined, Inter |
 | **Authentication** | Firebase Authentication |
 | **Database** | Cloud Firestore |
-| **Generative AI Engine** | Groq AI SDK (`groq-sdk`) — Model: `llama-3.3-70b-versatile` |
-| **Weather API** | OpenWeather REST API |
-| **PDF Generation** | jsPDF, html2canvas |
+| **Generative AI Engine** | Groq API (Server-side Vercel Function) — Model: `openai/gpt-oss-20b` |
+| **Maps & Geolocation** | Leaflet & OpenStreetMap |
+| **Weather API** | OpenWeather REST API (via `/api/weather`) |
+| **PDF Generation** | jsPDF |
 | **Deployment** | Vercel (`vercel.json`) |
 
 ---
@@ -163,11 +164,11 @@ VITE_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=your_messaging_sender_id
 VITE_FIREBASE_APP_ID=your_firebase_app_id
 
-# Groq AI API Key
-VITE_GROQ_API_KEY=your_groq_api_key
+# Groq AI API Key (Server-side only)
+GROQ_API_KEY=your_groq_api_key
 
-# OpenWeather API Key
-VITE_OPENWEATHER_API_KEY=your_openweather_api_key
+# OpenWeather API Key (Server-side only)
+OPENWEATHER_API_KEY=your_openweather_api_key
 ```
 
 ---

@@ -58,21 +58,23 @@ export const PlanTripPage: React.FC = () => {
     }
   };
 
-  const handleSaveTrip = async (tripToSave: GeneratedTrip) => {
+  const handleSaveTrip = async (tripToSave: GeneratedTrip): Promise<boolean> => {
     if (!user) {
       showToast('Please login to save trips.', 'info');
       navigate('/login');
-      return;
+      return false;
     }
 
     setIsSaving(true);
     try {
       await saveTripToFirestore(tripToSave, user.uid);
       showToast('Trip Saved Successfully! Access it anytime in Saved Trips.', 'success');
+      return true;
     } catch (err: any) {
       const msg = err?.message || 'Failed to save trip. Please check your internet connection.';
       setError(msg);
       showToast(msg, 'error');
+      return false;
     } finally {
       setIsSaving(false);
     }

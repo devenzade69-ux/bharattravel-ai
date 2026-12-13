@@ -1,7 +1,21 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useToast } from '../ToastProvider';
 
 export const Footer: React.FC = () => {
+  const { showToast } = useToast();
+
+  const handleShareApp = async () => {
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(window.location.origin);
+        showToast('App link copied to clipboard!', 'success');
+      }
+    } catch {
+      showToast('Share BharatTravel AI with your friends!', 'info');
+    }
+  };
+
   return (
     <footer className="bg-surface-container dark:bg-surface-container-high w-full py-12 border-t border-outline-variant/30 mt-auto">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-mobile md:px-margin-desktop max-w-container-max mx-auto">
@@ -34,21 +48,24 @@ export const Footer: React.FC = () => {
           </ul>
         </div>
         <div>
-          <h4 className="font-label-lg text-label-lg text-primary mb-4">Support</h4>
+          <h4 className="font-label-lg text-label-lg text-primary mb-4">Account & Tools</h4>
           <ul className="space-y-2">
             <li>
-              <a href="#" className="font-label-md text-label-md text-on-surface-variant dark:text-on-surface hover:underline transition-all cursor-pointer">
+              <Link to="/login" className="font-label-md text-label-md text-on-surface-variant dark:text-on-surface hover:underline transition-all cursor-pointer">
+                Sign In
+              </Link>
+            </li>
+            <li>
+              <Link to="/register" className="font-label-md text-label-md text-on-surface-variant dark:text-on-surface hover:underline transition-all cursor-pointer">
+                Create Account
+              </Link>
+            </li>
+            <li>
+              <a
+                href="mailto:support@bharattravel.ai"
+                className="font-label-md text-label-md text-on-surface-variant dark:text-on-surface hover:underline transition-all cursor-pointer"
+              >
                 Contact Support
-              </a>
-            </li>
-            <li>
-              <a href="#" className="font-label-md text-label-md text-on-surface-variant dark:text-on-surface hover:underline transition-all cursor-pointer">
-                FAQ
-              </a>
-            </li>
-            <li>
-              <a href="#" className="font-label-md text-label-md text-on-surface-variant dark:text-on-surface hover:underline transition-all cursor-pointer">
-                Feedback
               </a>
             </li>
           </ul>
@@ -56,18 +73,31 @@ export const Footer: React.FC = () => {
         <div>
           <h4 className="font-label-lg text-label-lg text-primary mb-4">Stay Inspired</h4>
           <div className="flex gap-4">
-            <span className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors" data-icon="share">
-              share
-            </span>
-            <span className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors" data-icon="mail">
-              mail
-            </span>
+            <button
+              type="button"
+              onClick={handleShareApp}
+              aria-label="Share BharatTravel AI"
+              className="text-on-surface-variant cursor-pointer hover:text-primary transition-colors"
+            >
+              <span className="material-symbols-outlined" data-icon="share">
+                share
+              </span>
+            </button>
+            <a
+              href="mailto:support@bharattravel.ai"
+              aria-label="Email Support"
+              className="text-on-surface-variant cursor-pointer hover:text-primary transition-colors"
+            >
+              <span className="material-symbols-outlined" data-icon="mail">
+                mail
+              </span>
+            </a>
           </div>
         </div>
       </div>
       <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop mt-12 pt-8 border-t border-outline-variant/30">
         <p className="font-label-md text-label-md text-on-surface-variant dark:text-on-surface opacity-70 text-center">
-          © {new Date().getFullYear()} BharatTravel AI. MCA Mini Project. All rights reserved.
+          © {new Date().getFullYear()} BharatTravel AI. All rights reserved.
         </p>
       </div>
     </footer>
